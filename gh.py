@@ -1,6 +1,7 @@
 import requests
 import argparse
 from collections import Counter
+import sys
 
 parser = argparse.ArgumentParser()
 username_parser = parser.add_argument("username")
@@ -9,31 +10,34 @@ args = parser.parse_args()
 username = args.username
 url = f"https://api.github.com/users/{username}"
 
-response = requests.get(url)
-data = response.json()
+def get_json(address, settings):
+    try:
+        response = requests.get(address, params=settings, timeout=10)
+    except requests.exceptions.Timeout:
+        sys.exit("Error: Github took too long to answer.")
+    except requests.exceptions.ConnectionError:
+        sys.exit("Error: can't reach Github. Check your internet.")
 
+    if response.status_code == 404:
+        sys.exit(f"Error: user {username} not found")
+    if response.status_code == 403 or response.status_code == 429:
+        sys.exit(f"Error: API rate limit exceeded, please try again in 1 hour")
+    return response.json()
+
+data = get_json(url, {})
 
 print (f"{username} has {data['public_repos']} public repos and {data['followers']} followers." )
 print (f"Bio: {data['bio']}")
 
 print ("Repos:")
-#setup
 all_repos = []
 page = 1
 
-#loop
 while True:
-#ask
-    repos_response = requests.get(f"{url}/repos", params= {"per_page": 100, "page": page})
-    repo_data = repos_response.json()
-
-#check
+    repo_data = get_json(f"{url}/repos", {"per_page": 100, "page": page})
     if not repo_data:
         break
-
-#keep
     all_repos.extend(repo_data)
-#next
     page += 1
 
 
