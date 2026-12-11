@@ -11,21 +11,37 @@ url = f"https://api.github.com/users/{username}"
 
 response = requests.get(url)
 data = response.json()
-#print(data)
 
 
 print (f"{username} has {data['public_repos']} public repos and {data['followers']} followers." )
 print (f"Bio: {data['bio']}")
 
 print ("Repos:")
-repo_respones = requests.get(f"{url}/repos")
-repo_data = repo_respones.json()
-#print (repo_data[0].keys())
+#setup
+all_repos = []
+page = 1
+
+#loop
+while True:
+#ask
+    repos_response = requests.get(f"{url}/repos", params= {"per_page": 100, "page": page})
+    repo_data = repos_response.json()
+
+#check
+    if not repo_data:
+        break
+
+#keep
+    all_repos.extend(repo_data)
+#next
+    page += 1
+
+
 
 total_stars = 0
 total_languages = Counter()
 
-for repo in repo_data:
+for repo in all_repos:
     total_stars += repo['stargazers_count']
     if repo['language']:
         total_languages[repo['language']] += 1
